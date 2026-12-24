@@ -1,0 +1,62 @@
+// Run: npm test. Checks the store and agents without a browser.
+import assert from "node:assert/strict";
+import { seed, EXAMPLE, EXAMPLE_NOTES } from "../lib/seed.ts";
+import * as S from "../lib/store.ts";
+import { rollCall, buildDayPlan, sanitize, frontOffice, SUBJECTS } from "../lib/agents.ts";
+import { KNOWLEDGE } from "../lib/knowledge.ts";
+import { schoolDay, today as now, isWeekend } from "../lib/dates.ts";
+import type { State, RequestFields } from "../lib/types.ts";
+import { TRANSITIONS } from "../lib/types.ts";
+const T = now(); let n = 0, bad = 0;
+const test = (name: string, fn: () => void) => { n++; try { fn(); console.log("PASS", name); } catch (e) { bad++; console.log("FAIL", name, "-", (e as Error).message); } };
+const as = (s: State, id: string) => S.switchUser(s, id).state;
+const F = (x: Partial<RequestFields>): RequestFields => ({ subject: "Science", grade: 7, date: schoolDay(T, 9), days: 1, period: "full", needs: [], reason: "Leave", ...x });
+const send = (s: State, x: Partial<RequestFields> = {}, text = EXAMPLE) => S.submitRequest(s, { text, schoolId: "SCH-01", lessonNotes: EXAMPLE_NOTES, fields: F(x) });
+const base = seed();
+
+test("seed covers every status and 25+ records", () => {
+  assert.deepEqual(new Set(base.requests.map((r) => r.status)), new Set(Object.keys(TRANSITIONS)));
+  assert.ok(base.requests.length + base.subs.length + base.schools.length >= 25); assert.ok(KNOWLEDGE.length >= 15);
+  assert.ok(base.requests.filter((r) => ["pending_approval", "approved", "confirmed", "completed"].includes(r.status)).every((r) => r.subId), "assigned statuses need a substitute");
+  assert.equal(S.recOf(base, base.requests.find((r) => r.status === "no_match")!)!.confidence, 0);
+  assert.ok(S.validState(JSON.parse(JSON.stringify(base)))); assert.ok(base.requests.every((r) => r.createdAt <= new Date().toISOString()));
+});
+test("seed works from every weekday", () => { for (let d = 1; d <= 7; d++) { const s = seed(`2027-03-0${d}`); assert.equal(new Set(s.requests.map((r) => r.status)).size, 8); assert.ok(s.requests.filter((r) => ["pending_approval", "approved", "confirmed", "completed"].includes(r.status)).every((r) => r.subId), `day ${d}`); } });
+test("example is read correctly", () => { const o = rollCall({ text: EXAMPLE, today: T }); assert.equal(o.fields.subject, "Science"); assert.equal(o.fields.grade, 7); assert.deepEqual(o.fields.needs, ["Spanish-speaking"]); assert.equal(o.fields.teacher, "Ms. Rivera"); assert.equal(o.missing.length, 0); });
+test("Bangla request is read", () => { const o = rollCall({ text: "আগামীকাল ৭ম শ্রেণির গণিত ক্লাসে শিক্ষক দরকার", today: T }); assert.equal(o.fields.subject, "Math"); assert.equal(o.fields.grade, 7); assert.ok(o.fields.date && !isWeekend(o.fields.date)); });
+test("durations and invalid grade", () => { const o = rollCall({ text: "math grade 15 on 2027-02-30 for 6 weeks", today: T }); assert.equal(o.fields.grade, undefined); assert.equal(o.fields.date, undefined); assert.equal(o.fields.days, 30); assert.equal(o.notes.length, 2); });
+test("normal request, approval, notifications and audit", () => {
+  const a = send(base); assert.ok(a.ok, a.message); const r = a.state.requests[0]; assert.equal(r.status, "pending_approval"); assert.equal(r.subId, "SUB-01");
+  assert.ok(S.recOf(a.state, r)!.options[0].kbIds.length > 0); assert.ok(a.state.notifications[0].userId === "USR-03");
+  assert.equal(S.decide(a.state, r.id, "approved").ok, false, "coordinator cannot approve");
+  const ad = as(a.state, "USR-03"), n0 = ad.notifications.length, u0 = ad.audit.length, b = S.decide(ad, r.id, "approved"); assert.ok(b.ok, b.message);
+  assert.deepEqual(new Set(b.state.notifications.slice(0, b.state.notifications.length - n0).map((x) => x.userId)), new Set(["USR-01", "USR-02"]));
+  assert.equal(b.state.audit.length, u0 + 1); assert.equal(b.state.audit[0].before, "pending_approval");
+  const c = S.decide(b.state, r.id, "approved"); assert.equal(c.ok, false); assert.equal(c.state, b.state, "duplicate approve changes nothing");
+  const sb = as(b.state, "USR-02"), d = S.respondOffer(sb, r.id, true); assert.ok(d.ok); const e = S.finishJob(d.state, r.id, 9, "Finished the food web."); assert.ok(e.ok); assert.equal(e.state.pay[0].status, "flagged");
+  const p = as(e.state, "USR-03"), id = p.pay[0].id; assert.equal(S.decidePay(p, id, "approved").ok, false); const q = S.decidePay(p, id, "approved", "", true); assert.equal(q.state.pay[0].hours, 7); assert.ok(S.decidePay(q.state, id, "paid").ok);
+});
+test("reject needs a reason and notifies the school", () => { const s = as(base, "USR-03"), r = s.requests.find((x) => x.status === "pending_approval")!; assert.equal(S.decide(s, r.id, "rejected").ok, false); const o = S.decide(s, r.id, "rejected", { note: "Not needed" }); assert.equal(o.state.requests.find((x) => x.id === r.id)!.status, "rejected"); assert.equal(o.state.notifications[0].userId, r.createdBy); });
+test("override needs a reason", () => { const s = as(send(base).state, "USR-03"), r = s.requests[0], alt = S.recOf(s, r)!.options.filter((o) => !o.blocks.length)[1].subId; assert.equal(S.decide(s, r.id, "approved", { subId: alt }).ok, false); const o = S.decide(s, r.id, "approved", { subId: alt, note: "Knows the class" }); assert.ok(o.ok); assert.ok(o.state.approvals[0].override); });
+test("empty, blank and very long input", () => { assert.equal(send(base, {}, "").ok, false); assert.equal(send(base, {}, "   ").ok, false); assert.equal(send(base, {}, "x".repeat(5000)).ok, false); });
+test("invalid values", () => { for (const x of [{ grade: 40 }, { days: 0 }, { days: 2.5 }, { date: "2020-01-01" }, { date: "nope" }, { subject: "Potions" }]) assert.equal(send(base, x).ok, false, JSON.stringify(x)); });
+test("missing details say not sure", () => { const o = send(base, { grade: undefined, date: undefined }); assert.equal(o.state.requests[0].status, "needs_info"); assert.match(S.recOf(o.state, o.state.requests[0])!.notSure!, /Not sure/); });
+test("no match found, then edit fixes it", () => { const o = send(base, { subject: "Music" }); assert.equal(o.state.requests[0].status, "no_match"); const e = S.editRequest(o.state, o.id!, F({ subject: "Math" }), ""); assert.equal(e.state.requests[0].status, "pending_approval"); });
+test("duplicate submission", () => { const a = send(base); assert.equal(send(a.state).ok, false); });
+test("conflicting requests: second approval is blocked", () => {
+  const a = send(base), b = S.submitRequest(a.state, { text: "x", schoolId: "SCH-01", fields: F({ grade: 6, teacher: "Mr. B" }) }); assert.equal(b.state.requests[0].subId, b.state.requests[1].subId); assert.ok(S.alerts(b.state).some((x) => x.id.startsWith("clash")));
+  const s = as(b.state, "USR-03"), c = S.decide(s, s.requests[0].id, "approved"), d = S.decide(c.state, s.requests[1].id, "approved"); assert.ok(c.ok); assert.equal(d.ok, false); assert.match(d.message, /booked/i);
+});
+test("credential and day-limit blocks", () => { const o = send(base, { days: 30 }).state, rec = S.recOf(o, o.requests[0])!; const b = (id: string) => rec.options.find((x) => x.subId === id)!.blocks.join(); assert.match(b("SUB-11"), /KB-03/); assert.match(b("SUB-07"), /KB-02/); assert.match(b("SUB-09"), /KB-01/); });
+test("verifying a credential unblocks", () => { const s = as(base, "USR-03"), v = S.setCredential(s, "SUB-07", "CRD-7B", "verified", schoolDay(T, 200), "Checked register"); assert.ok(v.ok); const o = send(v.state, { subject: "PE" }).state; assert.equal(S.recOf(o, o.requests[0])!.options.find((x) => x.subId === "SUB-07")!.blocks.length, 0); });
+test("decline re-ranks without that person", () => { const a = as(send(base).state, "USR-03"), b = S.decide(a, a.requests[0].id, "approved"), c = S.respondOffer(as(b.state, "USR-02"), a.requests[0].id, false); assert.ok(c.ok); assert.notEqual(c.state.requests[0].subId, "SUB-01"); assert.equal(c.state.requests[0].status, "pending_approval"); });
+test("memory changes ranking but hides nobody", () => { const on = send(base).state, off = send(S.setMemory(base, false).state).state; const x = S.recOf(on, on.requests[0])!, y = S.recOf(off, off.requests[0])!; assert.equal(x.options.length, y.options.length); assert.ok(x.memoryApplied.length > 0); assert.equal(y.memoryApplied.length, 0); });
+test("sensitive content is removed before saving", () => { const o = sanitize("Ms. Vale has surgery, call 555-201-7788 or a@b.co, 123-45-6789, on 2027-01-12"); assert.ok(!/surgery|7788|a@b|6789/.test(o.clean), o.clean); assert.ok(o.clean.includes("2027-01-12")); });
+test("rules change the recommendation (what-if)", () => { const go = (w: Partial<State["rules"]["weights"]>) => frontOffice({ text: "x", fields: F({ subject: "Math", grade: 10 }), school: base.schools[1], subs: base.subs, requests: [], rules: { ...base.rules, weights: { ...base.rules.weights, ...w } }, today: T }).options.map((o) => o.subId).join(); assert.notEqual(go({}), go({ subject: 0, grade: 0, distance: 0, fit: 0, needs: 0 })); });
+test("day plan exists for every subject", () => { for (const subject of SUBJECTS) assert.equal(buildDayPlan({ ...base.requests[0], fields: F({ subject }) }, base.schools[0]).blocks.length, 6); });
+test("drafts need approval before sending", () => { const a = S.createDraft(base, base.requests.find((r) => r.status === "confirmed")!.id, S.PURPOSES[0]); assert.ok(a.ok); assert.equal(S.updateDraft(a.state, a.id!, "sent").ok, false); const b = S.updateDraft(a.state, a.id!, "approved"); assert.ok(S.updateDraft(b.state, a.id!, "sent").ok); });
+test("onboarding goes live in order", () => { let s = as(base, "USR-03"); assert.equal(S.toggleStep(s, "DST-03", "S3").ok, false); for (let i = 1; i <= 5; i++) s = S.toggleStep(s, "DST-03", `S${i}`).state; assert.equal(s.districts[2].status, "live"); });
+test("CSV export escapes and blocks formulas", () => { assert.equal(S.toCSV([{ a: '=1+1', b: 'x,"y"' }]), `a,b\r\n'=1+1,"x,""y"""`); assert.equal(S.toCSV(S.requestRows(base)).split("\r\n").length, base.requests.length + 1); });
+test("delete removes activity", () => { const o = S.deleteAll(base).state; for (const k of ["requests", "audit", "pay", "drafts", "notifications", "approvals", "recommendations"] as const) assert.equal(o[k].length, 0); assert.ok(S.validState(o)); });
+test("corrupted storage recovers", () => { for (const x of ["{oops", "null", "{}", '{"version":1}']) assert.ok(S.load(x, seed).recovered, x); assert.equal(S.load(null, seed).recovered, false); });
+console.log(`${n - bad}/${n} passed`); process.exit(bad ? 1 : 0);

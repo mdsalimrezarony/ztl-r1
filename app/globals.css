@@ -1,0 +1,20 @@
+@import "tailwindcss";
+@theme inline {
+  --color-ink: #1b2d70; --color-text: #1a2140; --color-soft: #4c5779; --color-page: #eaf0fa; --color-rule: #bccbe8; --color-wash: #f4f7fd;
+  --color-bus: #ffc72c; --color-bus-deep: #7a5200; --color-stop: #b3262e; --color-go: #17653f;
+  --font-sans: var(--font-hind), system-ui, sans-serif; --font-slab: var(--font-zilla), var(--font-hind), Georgia, serif;
+}
+:root { color-scheme: light; }
+html { scroll-behavior: smooth; }
+body { background: var(--color-page); color: var(--color-text); font-family: var(--font-hind), system-ui, sans-serif; line-height: 1.55; }
+h1, h2, h3 { font-family: var(--font-zilla), var(--font-hind), Georgia, serif; line-height: 1.15; text-wrap: balance; color: var(--color-ink); }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 3px solid #d98e00; outline-offset: 2px; }
+button:not(:disabled), summary, select { cursor: pointer; }
+.ruled { background-image: repeating-linear-gradient(transparent 0 31px, #cfdcf3 31px 32px); line-height: 32px; }
+.margin-line { border-left: 2px solid #e08a8f; }
+.pass { background: var(--color-bus); color: #221a00; }
+.pass h2, .pass h3 { color: #221a00; }
+.reveal { animation: reveal .35s ease-out both; }
+@keyframes reveal { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+@media print { .no-print { display: none !important; } body { background: #fff; } .pass { border: 2px solid #221a00; } main { padding: 0 !important; } }

@@ -1,0 +1,22 @@
+import Link from "next/link";
+import { linkBtn } from "@/components/ui";
+import { NAV } from "@/lib/nav";
+import { PROMISE, PROBLEMS } from "@/lib/research";
+import { EXAMPLE } from "@/lib/seed";
+const ABOUT: Record<string, string> = { "/app": "Request cover and follow it to the end", "/admin": "Approvals, credentials, onboarding, pay and rules", "/demo-user": "Be Dana at a school, or Marisol the substitute", "/demo-admin": "Be Theo, who approves cover", "/audit": "Every change, with before and after", "/data": "Export it or delete it for good", "/security": "Roles, threats and responsible AI", "/architecture": "How the four agents fit together", "/presentation": "Nine slides", "/pitchdeck": "Evidence, gap, business and roadmap", "/docs": "Guides, research, decisions and tests", "/prompt": "The instructions this was built from" };
+export default function Home() {
+  return <div className="space-y-14">
+    <section className="grid items-center gap-8 xl:grid-cols-[1.05fr_1fr]">
+      <div><h1 className="text-5xl font-bold sm:text-6xl">The bell rings. The class is ready.</h1><p className="mt-4 max-w-[55ch] text-xl">{PROMISE}</p><p className="mt-3 max-w-[60ch] text-soft">When a teacher is out, schools scramble. Classes go uncovered, and substitutes often arrive with no plan. BellReady turns one sentence into a checked match and a plan for the day. A person approves every step.</p>
+        <div className="mt-6 flex flex-wrap items-center gap-4"><a href="/app#try" className="inline-flex min-h-12 items-center rounded-md bg-bus px-6 text-lg font-bold text-[#221a00] hover:bg-[#ffd557]">Try it in 60 seconds</a><Link href="/demo-admin" className="font-semibold text-ink underline underline-offset-4">Enter as district admin</Link></div></div>
+      <div className="relative">
+        <div className="ruled margin-line mr-6 rounded-lg border border-rule bg-white pb-16 pl-5 pr-4 text-xl"><p>{EXAMPLE}</p></div>
+        <div className="pass relative -mt-12 ml-6 rounded-xl p-5 shadow-lg"><span aria-hidden className="absolute right-5 top-5 size-7 rounded-full bg-page shadow-inner" /><h2 className="pr-10 text-2xl">Ready-to-Teach Pass</h2><p className="font-semibold">Marisol Quade, Science, Grade 7</p><ul className="mt-2 space-y-1"><li>Permit, background check and training verified</li><li>Spanish-speaking, and prefers this school</li><li>8:25: finish the food web, page 84</li></ul><p className="mt-3 text-sm">Example with fictional people. Simulated AI (demo).</p></div>
+      </div>
+    </section>
+    <section><h2 className="text-3xl">Try it in 60 seconds</h2><ol className="mt-4 grid gap-4 md:grid-cols-4">{[["Ask", "Open the example and choose Find cover. The request is already written."], ["Check", "Read why each person is ranked, then choose Send for approval."], ["Approve", "Continue as Theo, the district admin, and approve."], ["Teach", "Continue as Marisol, accept, and see the pass."]].map(([a, b], i) => <li key={a} className="border-t-4 border-ink pt-3"><h3 className="text-xl">{i + 1}. {a}</h3><p>{b}</p></li>)}</ol><a href="/app#try" className={`${linkBtn} mt-5`}>Start with the example</a></section>
+    <section className="pass rounded-xl p-6 sm:p-8"><h2 className="text-3xl">One pass, from match to handover</h2><p className="mt-2 max-w-[70ch] text-lg">The Ready-to-Teach Pass joins three things that are usually apart: proof that the person can work, the reason they were chosen, and a plan that picks up where the class left off. After class, the substitute&apos;s note goes back to the teacher.</p></section>
+    <section><h2 className="text-3xl">The problems it works on</h2><ol className="mt-4 divide-y divide-rule border-y border-rule">{PROBLEMS.map((p) => <li key={p.rank} className="grid gap-x-6 gap-y-1 py-3 md:grid-cols-[1fr_1fr_auto]"><strong>{p.problem}</strong><span>{p.feature}</span><a className="text-ink underline" href={p.page}>{p.where}</a></li>)}</ol><p className="mt-3 text-soft">Evidence and sources are in the <Link className="text-ink underline" href="/docs#research">documentation</Link>.</p></section>
+    <section><h2 className="text-3xl">Every page</h2><ul className="mt-4 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">{NAV.flatMap((g) => g.items).filter(([h]) => h !== "/").map(([h, l]) => <li key={h} className="border-t border-rule py-3"><Link href={h} className="text-lg font-semibold text-ink underline underline-offset-4">{l}</Link><p className="text-soft">{ABOUT[h]}</p></li>)}</ul></section>
+  </div>;
+}
