@@ -1,4 +1,4 @@
-export const ROUTE_CHECK = "Store and agent checks from npm test, run on 24 December 2026.";
+export const ROUTE_CHECK = "Below: 29 store and agent checks from npm test, all passing on 24 December 2026. The live site was also checked in Chrome that day: the full request-to-pay flow, each feature tab, exports, delete, damaged storage, 13 pages at phone width, and automated accessibility rules (WCAG A and AA) on those pages and five app tabs. All passed. The first run found a booking clash in the example and two tables that keyboards could not scroll. Both were fixed. No screen reader or other browser was tested.";
 export const TESTS = [
   "seed covers every status and 25+ records",
   "seed works from every weekday",
