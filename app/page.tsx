@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { linkBtn } from "@/components/ui";
+import { linkBtn } from "@/lib/styles";
 import { NAV } from "@/lib/nav";
 import { PROMISE, PROBLEMS } from "@/lib/research";
 import { EXAMPLE } from "@/lib/seed";

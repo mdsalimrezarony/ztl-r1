@@ -1,6 +1,6 @@
 /** Fictional demo data. Dates are relative to the day the app is first opened. */
 import type { CoverRequest, CredentialStatus, PermitType, RequestStatus, Role, State, Substitute, Zone } from "./types.ts";
-import { frontOffice, isUsable, sanitize } from "./agents.ts";
+import { frontOffice, isUsable, rollCall, sanitize } from "./agents.ts";
 import { addDays, parse, schoolDay, today as realToday } from "./dates.ts";
 import { label, log, nid, notify, onboardingSteps, scheduled, schoolOf, subName, titleOf } from "./store.ts";
 
@@ -49,6 +49,8 @@ export function seed(today = realToday()): State {
     rules: { weights: { subject: 30, grade: 15, distance: 12, reliability: 15, needs: 14, fit: 14 }, minScore: 50, dayPermitMaxDays: 20, expiryWarningDays: 30 },
   };
   for (const x of s.subs) if (!s.users.some((u) => u.subId === x.id)) s.users.push(user(`USR-${10 + Number(x.id.slice(4))}`, x.name, "substitute", { subId: x.id }));
+  // Keep the science substitute free on the day the home page example asks for.
+  const exampleDay = rollCall({ text: EXAMPLE, today }).fields.date;
   type Row = [number, string, string, string, string | undefined, number | undefined, number | undefined, number, string[], string, RequestStatus, number, string?];
   const rows: Row[] = [
     [-12, "USR-01", "SCH-01", "Mr. Aldous", "Math", 7, -9, 1, [], "Fractions review, workbook pages 40 to 42.", "completed", 7, "Finished page 41. Table 3 needs more time on unlike denominators."],
@@ -71,7 +73,7 @@ export function seed(today = realToday()): State {
   ];
   for (const [made, by, schoolId, teacher, subject, grade, day, days, needs, lessonNotes, want, hours, handover] of rows) {
     s.currentUserId = by;
-    const date = day === undefined ? undefined : schoolDay(today, day), created = at(made), id = nid(s, "REQ");
+    const date = day === undefined ? undefined : schoolDay(today, day === 3 && schoolDay(today, 3) === exampleDay ? 4 : day), created = at(made), id = nid(s, "REQ");
     const text = `${teacher} is out${date ? ` on ${date}` : ""}. We need ${subject} cover${grade === undefined ? "" : ` for grade ${grade}`}${days > 1 ? ` for ${days} days` : ""}${needs.length ? `, ideally ${needs.join(", ")}` : ""}.`;
     const r: CoverRequest = { id, text: sanitize(text).clean, schoolId, createdBy: by, fields: { subject, grade, date, days, period: "full", teacher, needs, reason: "Leave" }, missing: [], lessonNotes, status: want, declinedBy: [], createdAt: created, updatedAt: at(made, 11) };
     const out = frontOffice({ text, fields: r.fields, school: schoolOf(s, schoolId), subs: s.subs, requests: s.requests, rules: s.rules, preferences: s.preferences[by], today: date && date < today ? date : today, requestId: id });

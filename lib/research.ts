@@ -23,8 +23,8 @@ export const PROBLEMS = [
 ];
 export const COMPETITORS = [
   { name: "Frontline Absence & Time", does: "Substitute scheduling, notifications and compliance tracking", open: "Its listing does not describe explained rankings or a lesson handover", src: "S13" },
-  { name: "Red Rover", does: "Absence, approvals, substitute assignment and time in one place", open: "We found no lesson-continuity feature on the pages we read", src: "S11" },
-  { name: "Swing Education", does: "Brings its own screened substitutes, and pays them", open: "It is a marketplace. We found no classroom preparation tied to each match", src: "S12" },
+  { name: "Red Rover", does: "Absence, approvals, substitute assignment and time in one place", open: "We found no lesson-continuity feature in the summaries we reviewed", src: "S11" },
+  { name: "Swing Education", does: "Brings its own screened substitutes, and pays them", open: "It is a marketplace. We found no classroom preparation tied to each match in those summaries", src: "S12" },
 ];
-export const GAP = "Existing tools focus on filling the seat; in the public pages we read, none joins a verified match, a reason the approver can check, and a class-ready plan in one approval, and BellReady can because all three use the same record.";
+export const GAP = "Existing tools focus on filling the seat; in the public summaries we reviewed, none joins a verified match, a reason the approver can check, and a class-ready plan in one approval, and BellReady can because all three use the same record.";
 export const PROMISE = "Every absence covered by a verified substitute who walks in ready to teach.";

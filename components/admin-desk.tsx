@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { Credential, CredentialStatus, PayRecord, Rules, State, WeightKey } from "@/lib/types";
 import { addDays, fmt, fmtTime, today } from "@/lib/dates";
 import { KNOWLEDGE } from "@/lib/knowledge";
-import { addDistrict, alerts, decidePay, label, me, schoolOf, setCredential, setRules, subName, switchUser, toggleStep } from "@/lib/store";
+import { addDistrict, alerts, decidePay, equity, label, me, schoolOf, setCredential, setRules, subName, switchUser, toggleStep } from "@/lib/store";
 import { useStore } from "./store-provider";
 import { Badge, Bars, Button, Empty, Field, inputCls, Panel, Ready, Tabs, useHashTab } from "./ui";
 import { metrics, Requests } from "./panels";
@@ -47,7 +47,9 @@ function RulesForm({ s }: { s: State }) {
 }
 function Analytics({ s }: { s: State }) {
   const m = metrics(s), by = (f: (r: State["requests"][number]) => string): [string, number][] => [...s.requests.reduce((a, r) => a.set(f(r), (a.get(f(r)) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1]);
+  const e = equity(s);
   if (!s.requests.length) return <Empty>No requests yet, so there is nothing to measure.</Empty>;
   return <div className="space-y-5"><Panel title="How cover is going" note="Counted from the records in this browser."><dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">{[["Requests covered", `${m.fill}%`, `${m.covered} of ${m.counted}, without cancelled or rejected`], ["Time to approval", `${m.wait} h`, "Average, from request to decision"], ["Top suggestion kept", `${m.agree}%`, "Approvals without an override"], ["Pay claimed", `$${m.cost.toFixed(0)}`, "All claims, any status"]].map(([l, n, d]) => <div key={l}><dt className="font-semibold">{l}</dt><dd><span className="font-slab text-3xl font-bold text-ink">{n}</span><span className="block text-sm text-soft">{d}</span></dd></div>)}</dl></Panel>
-    <div className="grid gap-5 lg:grid-cols-2"><Panel title="Requests by status"><Bars rows={by((r) => label(r.status))} /></Panel><Panel title="Requests by school"><Bars rows={by((r) => schoolOf(s, r.schoolId).name)} /></Panel><Panel title="Requests by subject"><Bars rows={by((r) => r.fields.subject ?? "Not given")} /></Panel><Panel title="Covered at each school"><Bars unit="%" rows={s.schools.flatMap((x): [string, number][] => { const l = s.requests.filter((r) => r.schoolId === x.id && !["cancelled", "rejected"].includes(r.status)); return l.length ? [[x.name, Math.round((l.filter((r) => ["confirmed", "completed"].includes(r.status)).length / l.length) * 100)]] : []; })} /></Panel></div></div>;
+    <div className="grid gap-5 lg:grid-cols-2"><Panel title="Requests by status"><Bars rows={by((r) => label(r.status))} /></Panel><Panel title="Requests by school"><Bars rows={by((r) => schoolOf(s, r.schoolId).name)} /></Panel><Panel title="Requests by subject"><Bars rows={by((r) => r.fields.subject ?? "Not given")} /></Panel><Panel title="Covered at each school"><Bars unit="%" rows={s.schools.flatMap((x): [string, number][] => { const l = s.requests.filter((r) => r.schoolId === x.id && !["cancelled", "rejected"].includes(r.status)); return l.length ? [[x.name, Math.round((l.filter((r) => ["confirmed", "completed"].includes(r.status)).length / l.length) * 100)]] : []; })} /></Panel></div>
+    <Panel title="Fair coverage" note="High-need schools compared with the others."><Bars unit="%" rows={[["High-need schools", e.high.rate], ["Other schools", e.other.rate]]} /><p className="mt-4">{e.high.covered} of {e.high.total} high-need requests are covered, and {e.other.covered} of {e.other.total} elsewhere. {e.gap > 10 ? "High-need schools are behind. Their requests are listed first in the approval queue." : e.gap < -10 ? "High-need schools are ahead right now." : "The two groups are close."} These numbers are small, so treat them as a prompt to look closer.</p></Panel></div>;
 }

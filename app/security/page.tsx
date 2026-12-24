@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Claims, PageHead, Panel } from "@/components/ui";
 export const metadata: Metadata = { title: "Security" };
-const T = ({ head, rows }: { head: string[]; rows: string[][] }) => <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left"><thead><tr className="border-b-2 border-ink">{head.map((h) => <th key={h} className="py-2 pr-4">{h}</th>)}</tr></thead><tbody>{rows.map((r) => <tr key={r[0]} className="border-b border-rule align-top">{r.map((c, i) => <td key={i} className={`py-2 pr-4 ${i ? "" : "font-semibold"}`}>{c}</td>)}</tr>)}</tbody></table></div>;
+const T = ({ head, rows }: { head: string[]; rows: string[][] }) => <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`${head[0]} table`}><table className="w-full min-w-[620px] text-left"><thead><tr className="border-b-2 border-ink">{head.map((h) => <th key={h} className="py-2 pr-4">{h}</th>)}</tr></thead><tbody>{rows.map((r) => <tr key={r[0]} className="border-b border-rule align-top">{r.map((c, i) => <td key={i} className={`py-2 pr-4 ${i ? "" : "font-semibold"}`}>{c}</td>)}</tr>)}</tbody></table></div>;
 export default function Page() {
   return <><PageHead title="Security">What protects people here, and what a real deployment would still need.</PageHead><div className="space-y-6">
     <p className="rounded-md border-l-4 border-stop bg-white p-4"><strong>This is not real authentication.</strong> Anyone can switch role in this demo. Role checks run in the browser, so a technical user could change their own local data. Do not enter real personal information.</p>

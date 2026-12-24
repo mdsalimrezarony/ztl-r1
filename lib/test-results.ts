@@ -1,7 +1,10 @@
-export const ROUTE_CHECK = "Store and agent checks from npm test, run on 24 December 2026 before deployment. They do not cover clicking through the interface.";
+export const ROUTE_CHECK = "Store and agent checks from npm test, run on 24 December 2026.";
 export const TESTS = [
   "seed covers every status and 25+ records",
   "seed works from every weekday",
+  "60-second example suggests Marisol on every weekday",
+  "supply outlook leaves out blocked and booked people",
+  "fair coverage adds up",
   "example is read correctly",
   "Bangla request is read",
   "durations and invalid grade",

@@ -9,7 +9,6 @@ export function Button({ kind = "main", className = "", ...p }: ButtonHTMLAttrib
   const k = { main: "bg-ink text-white hover:bg-[#122056]", plain: "border border-ink/40 bg-white text-ink hover:bg-wash", stop: "border border-stop bg-white text-stop hover:bg-stop hover:text-white", bus: "bg-bus text-[#221a00] hover:bg-[#ffd557]" }[kind];
   return <button type="button" {...p} className={`min-h-10 rounded-md px-4 py-1.5 font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${k} ${className}`} />;
 }
-export const linkBtn = "inline-flex min-h-10 items-center rounded-md bg-ink px-4 py-1.5 font-semibold text-white hover:bg-[#122056]";
 export function Panel({ title, note, children, action }: { title?: string; note?: ReactNode; children: ReactNode; action?: ReactNode }) {
   return <section className="rounded-lg border border-rule bg-white p-4 sm:p-6">{(title || action) && <div className="mb-4 flex flex-wrap items-start justify-between gap-3"><div>{title && <h2 className="text-2xl">{title}</h2>}{note && <p className="max-w-prose text-soft">{note}</p>}</div>{action}</div>}{children}</section>;
 }
@@ -43,7 +42,7 @@ export function Tabs<T extends string>({ items, value, onChange, name }: { items
 }
 export function download(name: string, text: string, type: string) { const a = document.createElement("a"), u = URL.createObjectURL(new Blob([type.includes("csv") ? "\ufeff" + text : text], { type })); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); }
 export function Bars({ rows, unit = "" }: { rows: [string, number][]; unit?: string }) {
-  const max = Math.max(1, ...rows.map((r) => r[1]));
+  const max = unit === "%" ? 100 : Math.max(1, ...rows.map((r) => r[1]));
   return <dl className="space-y-2">{rows.map(([l, n]) => <div key={l} title={`${l}: ${n}${unit}`} className="grid grid-cols-[minmax(7rem,11rem)_1fr] items-center gap-3"><dt className="text-sm">{l}</dt><dd className="flex items-center gap-2"><span aria-hidden className="h-4 rounded-r bg-ink" style={{ width: `${(n / max) * 78}%`, minWidth: n ? 3 : 0 }} /><span className="text-sm font-semibold tabular-nums">{n}{unit}</span></dd></div>)}</dl>;
 }
 export interface ClaimItem { text: string; href?: string }

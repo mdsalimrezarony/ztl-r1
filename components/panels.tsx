@@ -1,10 +1,10 @@
 "use client";
 import { useMemo, useState } from "react";
 import type { Draft, PrefItem, PrefKind, RequestFields, State } from "@/lib/types";
-import { frontOffice, gradeLabel, isUsable, SKILLS } from "@/lib/agents";
+import { frontOffice, gradeLabel, isUsable, SKILLS, SUBJECTS } from "@/lib/agents";
 import { addDays, fmt, fmtTime, parse, schoolDay, span, today } from "@/lib/dates";
 import { KNOWLEDGE } from "@/lib/knowledge";
-import { alerts, createDraft, deletePref, label, me, PURPOSES, requestRows, savePref, schoolOf, setMemory, setRoutines, subName, titleOf, toCSV, togglePreferredSchool, togglePreferredSub, toggleUnavailable, updateDraft } from "@/lib/store";
+import { alerts, createDraft, deletePref, label, me, outlook, PURPOSES, requestRows, savePref, schoolOf, setMemory, setRoutines, subName, titleOf, toCSV, togglePreferredSchool, togglePreferredSub, toggleUnavailable, updateDraft } from "@/lib/store";
 import { useStore } from "./store-provider";
 import { Badge, Button, download, Empty, Field, inputCls, Panel, Simulated } from "./ui";
 import { FieldsForm, OptionList, RequestDetail } from "./request";
@@ -106,6 +106,13 @@ export function Classroom({ s }: { s: State }) {
   return <Panel title="How this school likes to work" note="Routines go on every pass. Preferred substitutes score higher."><div className="space-y-5"><Field label="School">{(i) => <select id={i} className={`${inputCls} max-w-sm`} value={id} onChange={(e) => setId(e.target.value)}>{s.schools.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}</Field><Routines key={id + sc.routines} id={id} text={sc.routines} /><fieldset><legend className="mb-2 font-semibold">Preferred substitutes</legend><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{s.subs.map((x) => <label key={x.id} className="flex items-center gap-2"><input type="checkbox" className="size-4 accent-[#1b2d70]" checked={sc.preferredSubIds.includes(x.id)} onChange={() => run((y) => togglePreferredSub(y, id, x.id))} />{x.name}</label>)}</div></fieldset></div></Panel>;
 }
 function Routines({ id, text }: { id: string; text: string }) { const { run } = useStore(), [v, setV] = useState(text); return <div><Field label="Classroom routines">{(i) => <textarea id={i} rows={3} maxLength={400} className={inputCls} value={v} onChange={(e) => setV(e.target.value)} />}</Field><Button className="mt-2" disabled={v === text} onClick={() => run((s) => setRoutines(s, id, v))}>Save routines</Button></div>; }
+
+export function Outlook({ s }: { s: State }) {
+  const [subject, setSubject] = useState("Science"); const days = outlook(s, subject), thin = days.filter((d) => d.thin).length;
+  return <Panel title="Who is free, day by day" note="Counts people who teach the subject, pass every check and have no booking. Use it to ask early on thin days."><div className="mb-4 max-w-xs"><Field label="Subject">{(id) => <select id={id} className={inputCls} value={subject} onChange={(e) => setSubject(e.target.value)}>{SUBJECTS.map((x) => <option key={x}>{x}</option>)}</select>}</Field></div>
+    <p aria-live="polite" className="mb-3 text-lg">{thin ? `${thin} of the next 10 school days are thin for ${subject}.` : `Every one of the next 10 school days has cover to spare for ${subject}.`}</p>
+    <ol className="grid gap-2 sm:grid-cols-5">{days.map((d) => <li key={d.date} className="rounded-md border border-rule p-3"><p className="font-semibold">{fmt(d.date, s.lang)}</p><p><span className="font-slab text-2xl font-bold text-ink">{d.free.length}</span> free, {d.open} open</p>{d.thin && <Badge s="medium" text="Thin" />}<p className="text-sm text-soft">{d.free.join(", ") || "Nobody passes every check"}</p></li>)}</ol></Panel>;
+}
 
 export function metrics(s: State) {
   const n = (x: string[]) => s.requests.filter((r) => x.includes(r.status)).length, covered = n(["confirmed", "completed"]), counted = s.requests.length - n(["cancelled", "rejected"]);

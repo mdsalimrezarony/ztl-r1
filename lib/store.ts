@@ -351,3 +351,20 @@ export function exportFor(s: State): Record<string, unknown> {
   const requests = s.requests.filter((r) => (u.role === "substitute" ? r.subId === u.subId && ["approved", "confirmed", "completed"].includes(r.status) : r.createdBy === u.id)), ids = new Set(requests.map((r) => r.id));
   return { ...head, profile: s.subs.find((x) => x.id === u.subId), requests, recommendations: u.role === "coordinator" ? s.recommendations.filter((r) => ids.has(r.requestId)) : [], notifications: s.notifications.filter((n) => n.userId === u.id), memory: s.preferences[u.id] ?? null, pay: s.pay.filter((p) => p.subId === u.subId && u.subId), drafts: s.drafts.filter((d) => d.createdBy === u.id), audit: s.audit.filter((a) => a.actor === u.name) };
 }
+
+/* Tier 3: supply outlook and fair coverage */
+export interface OutlookDay { date: string; free: string[]; open: number; thin: boolean }
+/** Who could take a one-day job in this subject on each of the next ten school days. */
+export function outlook(s: State, subject: string, today = realToday()): OutlookDay[] {
+  return span(today, 10).map((date) => {
+    const busy = new Set(s.requests.filter((r) => ["approved", "confirmed"].includes(r.status) && r.fields.date && span(r.fields.date, r.fields.days).includes(date)).map((r) => r.subId));
+    const free = s.subs.filter((x) => x.subjects.includes(subject) && !busy.has(x.id) && !x.unavailable.includes(date) && x.credentials.every((c) => c.kind === "Safeguarding training" || (c.status === "verified" && c.expires >= date))).map((x) => x.name);
+    const open = s.requests.filter((r) => ["pending_approval", "no_match"].includes(r.status) && r.fields.subject === subject && r.fields.date && span(r.fields.date, r.fields.days).includes(date)).length;
+    return { date, free, open, thin: free.length <= open };
+  });
+}
+export interface Equity { high: { covered: number; total: number; rate: number }; other: { covered: number; total: number; rate: number }; gap: number }
+export function equity(s: State): Equity {
+  const group = (need: boolean) => { const l = s.requests.filter((r) => schoolOf(s, r.schoolId).highNeed === need && !["cancelled", "rejected"].includes(r.status)), covered = l.filter((r) => ["confirmed", "completed"].includes(r.status)).length; return { covered, total: l.length, rate: l.length ? Math.round((covered / l.length) * 100) : 0 }; };
+  const high = group(true), other = group(false); return { high, other, gap: high.total && other.total ? other.rate - high.rate : 0 };
+}

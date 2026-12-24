@@ -43,7 +43,7 @@ export function Workflow({ prefill }: { prefill: boolean }) {
         <div className="flex flex-wrap gap-3"><Button type="submit">{t("Find cover")}</Button><Button kind="plain" onClick={() => { setText(EXAMPLE); setNotes(EXAMPLE_NOTES); setOut(null); setStep(0); setError(""); }}>{t("Use the example")}</Button></div>
       </form>
     </Panel>
-    {out && <Panel title={done ? t("What we understood") : t("Reading your request")}>
+    {out && <Panel title={done ? t("What we understood") : t("Reading your request")} note="Front Office runs four agents in order. Open any one to see its work.">
       <ol aria-live="polite" className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{out.steps.map((x, i) => <li key={x.agent} className={`rounded-md border p-3 ${step > i ? "border-ink/40 bg-wash" : "border-rule text-soft"}`}><p className="font-slab text-lg font-bold">{x.agent}</p><p className="text-sm text-soft">{x.job}</p>{step > i + 1 ? <><p className="mt-1">{x.summary}</p>{x.details.length > 0 && <details className="text-sm"><summary className="text-ink underline">Details</summary><ul className="mt-1 list-disc pl-4">{x.details.map((d) => <li key={d}>{d}</li>)}</ul></details>}</> : <p className="mt-1">{step > i ? "Working…" : "Waiting"}</p>}</li>)}</ol>
       {done && fields && <div className="reveal space-y-5">
         <FieldsForm value={fields} onChange={setFields} />{stale && <Button kind="bus" onClick={() => go(fields)}>{t("Update ranking")}</Button>}
